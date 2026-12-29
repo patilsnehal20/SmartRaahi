@@ -10,22 +10,34 @@ The system is designed for **smart-city traffic management, road-safety monitori
 
 ## 📌 Problem Statement
 
-Urban roads face challenges such as traffic congestion, frequent accidents, traffic-rule violations, and unexpected vehicle breakdowns.
+Urban road transportation faces several challenges, including traffic congestion, road accidents, traffic-rule violations, and unexpected vehicle breakdowns. These issues affect road safety, travel efficiency, and vehicle reliability.
 
-SmartRaahi addresses these problems through a unified platform that combines **predictive analytics, traffic forecasting, vehicle maintenance prediction, and computer-vision-based enforcement**.
+Why is SmartRaahi Needed?
+- 🚗 Traffic Congestion: Increasing traffic leads to delays, wasted fuel, and inefficient road usage.
+- 💥 Road Safety: Identifying potentially risky traffic conditions in advance is challenging, making accident prevention difficult.
+- 🔧 Vehicle Maintenance: Delayed servicing and undetected vehicle issues can result in unexpected breakdowns.
+- ⛑️ Helmet Violations: Riding without a helmet increases the risk of serious injuries, while manual monitoring is time-consuming and inefficient.
 
 ---
 
 ## 💡 Solution
 
-SmartRaahi provides:
+SmartRaahi brings prediction and automated detection together in a single intelligent platform.
+- Unified Platform: Integrates traffic forecasting, accident severity prediction, vehicle maintenance prediction, and helmet violation detection.
+- AI-Powered Prediction & Detection: Uses Random Forest for structured-data predictions and YOLOv8s for image and video-based detection.
+- Automated Evidence Capture: Detects vehicles and crops their number plates from traffic footage for identification.
+- Dual Dashboards: Provides separate interfaces for administrators and users with role-specific functionalities.
 
-- Accident-risk prediction using historical traffic, weather, and road-condition data
-- Traffic forecasting across four junctions
-- Vehicle maintenance prediction using vehicle and service-history data
-- Helmet/no-helmet detection from images and videos
-- Automatic number-plate detection and cropping for helmet violations
-- Reusable trained ML models using `.pkl` files
+---
+
+**🧰 Tech stack**
+
+Part	Technology
+Frontend	HTML, CSS, JavaScript, Chart.js
+Backend	Python, Flask, Flask-CORS
+Machine learning	scikit-learn (Random Forest), pandas, NumPy
+Computer vision	Ultralytics YOLOv8, OpenCV
+Model storage	pickle, joblib, YOLO .pt
 
 ---
 
