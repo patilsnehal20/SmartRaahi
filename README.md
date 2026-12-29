@@ -2,9 +2,9 @@
 
 ## AI-Based Helmet Detection & Traffic Risk Prediction System
 
-**SmartRaahi** is an AI-based Smart Road & Traffic Management System that combines **Machine Learning and Computer Vision** for accident-risk prediction, traffic forecasting, vehicle maintenance prediction, and automated helmet-violation detection.
+**SmartRaahi** is an AI-powered Smart Road & Traffic Management System that integrates **Machine Learning and Computer Vision** to enable accident-risk prediction, traffic forecasting, vehicle maintenance prediction, and automated helmet-violation detection.
 
-The system is designed for **smart-city traffic management, road-safety monitoring, and preventive decision-making**.
+The system aims to support **smart-city traffic management, road-safety monitoring, and proactive decision-making** through intelligent prediction and automated detection.
 
 ---
 
@@ -13,164 +13,144 @@ The system is designed for **smart-city traffic management, road-safety monitori
 Urban road transportation faces several challenges, including traffic congestion, road accidents, traffic-rule violations, and unexpected vehicle breakdowns. These issues affect road safety, travel efficiency, and vehicle reliability.
 
 Why is SmartRaahi Needed?
-- 🚗 Traffic Congestion: Increasing traffic leads to delays, wasted fuel, and inefficient road usage.
-- 💥 Road Safety: Identifying potentially risky traffic conditions in advance is challenging, making accident prevention difficult.
-- 🔧 Vehicle Maintenance: Delayed servicing and undetected vehicle issues can result in unexpected breakdowns.
-- ⛑️ Helmet Violations: Riding without a helmet increases the risk of serious injuries, while manual monitoring is time-consuming and inefficient.
+- 🚗 **Traffic Congestion** : Increasing traffic leads to delays, wasted fuel, and inefficient road usage.
+- 💥 **Road Safety** : Identifying potentially risky traffic conditions in advance is challenging, making accident prevention difficult.
+- 🔧 **Vehicle Maintenance** : Delayed servicing and undetected vehicle issues can result in unexpected breakdowns.
+- ⛑️ **Helmet Violations** : Riding without a helmet increases the risk of serious injuries, while manual monitoring is time-consuming and inefficient.
 
 ---
 
 ## 💡 Solution
 
 SmartRaahi brings prediction and automated detection together in a single intelligent platform.
-- Unified Platform: Integrates traffic forecasting, accident severity prediction, vehicle maintenance prediction, and helmet violation detection.
-- AI-Powered Prediction & Detection: Uses Random Forest for structured-data predictions and YOLOv8s for image and video-based detection.
-- Automated Evidence Capture: Detects vehicles and crops their number plates from traffic footage for identification.
-- Dual Dashboards: Provides separate interfaces for administrators and users with role-specific functionalities.
+- **Unified Platform** : Integrates traffic forecasting, accident severity prediction, vehicle maintenance prediction, and helmet violation detection.
+- **AI-Powered Prediction & Detection** : Uses Random Forest for structured-data predictions and YOLOv8s for image and video-based detection.
+- **Automated Evidence Capture** : Detects vehicles and crops their number plates from traffic footage for identification.
+- **Dual Dashboards** : Provides separate interfaces for administrators and users with role-specific functionalities.
 
 ---
 
-**🧰 Tech stack**
+## ✨ Features
 
-Part	Technology
-Frontend	HTML, CSS, JavaScript, Chart.js
-Backend	Python, Flask, Flask-CORS
-Machine learning	scikit-learn (Random Forest), pandas, NumPy
-Computer vision	Ultralytics YOLOv8, OpenCV
-Model storage	pickle, joblib, YOLO .pt
+**1. Login and Dashboards**
+- Username and password login with session handling
+- Separate dashboards for Admin and User
+- Logout
 
----
+**2. Traffic Flow Prediction**
+- Predicts vehicle count for a chosen junction, date and time
+- Shows 6 hourly forecasts labelled Low, Moderate or High
+- Suggests the best time to travel
+- Displays a bar chart
 
-# ✨ Features
+**3. Traffic Analytics (Admin dashboard)**
+- Latest recorded traffic for each junction
+- Historical traffic graph
+- 24-hour traffic forecast
+- High-traffic alerts
 
-### ⚠️ Accident Risk Prediction
+**4. Accident Risk Prediction**
+- Takes driver, vehicle and weather details
+- Classifies severity risk as Low, Medium or High
+- Shows the probability of each level
 
-- **Random Forest Regression**
-- Uses traffic, weather, road type, location, time, and historical accident data
-- Generates accident-risk scores
-- Helps identify high-risk locations and time periods
-- **R² Score:** ~0.90
+**5. Vehicle Maintenance Prediction**
+- Takes vehicle model, mileage, age, fuel type, last service date and symptoms
+- Predicts whether maintenance is required
+- Shows a confidence percentage
 
-### 🚥 Traffic Flow Prediction
+**6. Helmet Detection in Images (Admin dashboard)**
+- Detects riders, helmets, missing helmets and number plates
+- Marks them with bounding boxes
+- Crops a detected number plate
 
-- Predicts traffic levels across **4 junctions**
-- Dataset contains **48,120 observations**
-- Uses temporal, lag, rolling-average, and junction features
-- **Random Forest Regression**
-- Supports 6-hour and 24-hour forecasting
-- Provides short-term traffic forecasts and junction status
+**7. Helmet Detection in Videos (Admin dashboard)**
+- Checks the video frame by frame
+- Flags riders without helmets
+- Saves number plate images from violating frames
+- Creates an annotated output video
 
-### 🚗 Vehicle Maintenance Prediction
+**8. Stop-Line Violation Detection (Admin dashboard)**
+- Detects riders crossing a fixed line in a video
+- Crops number plates from violating frames
+- Creates an annotated output video
 
-- Predicts whether a vehicle requires maintenance
-- Uses mileage, age, engine/part condition, oil quality, battery voltage, service history, and breakdown history
-- **Random Forest Classification**
-- **Accuracy:** ~95%
-- **Precision:** 0.93
-- **Recall:** 0.91
-- **F1-Score:** 0.92
-
-### 🪖 Helmet & Number Plate Detection
-
-- **YOLOv8s (Ultralytics)** object detection
-- Supports both images and videos
-- Detects:
-  - Rider
-  - Helmet
-  - No Helmet
-  - Number Plate
-- Automatically crops number plates of helmet violators
-- Generates annotated output videos
-- Supports duplicate plate checking using perceptual hashing/similarity methods
-
-**Helmet Dataset:**
-
-- 124 traffic images
-- 104 training images
-- 20 validation images
-- Annotated using **RoboFlow**
-- YOLO image size: 640
-- Batch size: 8
-- Epochs: 50
-
-### 💾 Model Saving & Loading
-
-- Random Forest models are saved as `.pkl` files using Python `pickle`
-- Saved models can be loaded for prediction without retraining
-- Supports integration with application/frontend/backend components
+**9. Junction Heatmap (Admin dashboard)**
+- Takes a junction image
+- Generates a heatmap based on edge density in the image
 
 ---
 
-# 🧠 Algorithms & Techniques
+## 🧰 Tech stack
 
-### Machine Learning
-
-- Random Forest Regression
-- Random Forest Classification
-- Linear Regression
-- Gradient Boosting
-- Support Vector Regression
-- Logistic Regression
-- K-Nearest Neighbors
-- Decision Trees
-
-### Computer Vision
-
-- YOLOv8 Object Detection
-- Image preprocessing
-- Video frame processing
-- Bounding-box detection
-- Number-plate cropping
-- Perceptual hashing / similarity checking
-
-### Feature Engineering
-
-- Temporal features: hour, day, weekday, month
-- Lag features: `lag_1`, `lag_2`, `lag_3`
-- Rolling averages: `roll_mean_3`, `roll_mean_6`
-- Encoded junction IDs
-- Vehicle degradation indicators
-- Service-history and breakdown analysis
+| Part | Technology |
+|--------|--------|
+| Frontend | HTML, CSS, JavaScript, Chart.js |
+| Backend | Python, Flask, Flask-CORS |
+| Machine Learning | scikit-learn (Random Forest), pandas, NumPy |
+| Computer Vision | Ultralytics YOLOv8, OpenCV |
+| Model Storage | pickle, joblib, YOLO .pt |
 
 ---
 
-# 📊 Results
+## 🏗️ Architecture
 
-| Module | Model | Result |
+
+```text
+                  User (browser)
+                       |
+              HTML / CSS / JavaScript
+                       |
+                  Flask (app.py)
+                       |
+                 Login + session
+              _________|_________
+             |                   |
+           Admin                User
+             |                   |
+   Traffic, Accident,     Traffic, Accident,
+   Vahicle Maintenance,   Vehicle Maintenance
+   Traffic Analytics,            |
+   Helmet Detection in           |
+   image and video               |
+             |___________________|
+                       |
+          Random Forest / YOLOv8s
+                       |
+        Result: text, chart, image or plates
+```
+
+
+## 📊 Models and Results
+
+
+| Module | Model used | Output produced |
 |---|---|---|
-| Accident Prediction | Random Forest Regression | R² ≈ 0.90 |
-| Traffic Prediction | Random Forest Regression | Accurate short-term forecasting |
-| Vehicle Maintenance | Random Forest Classification | ~95% Accuracy, F1 = 0.92 |
-| Helmet Detection | YOLOv8s | Reliable helmet/no-helmet detection |
-| Number Plate Detection | YOLOv8 | Automatic plate localization & cropping |
+| Traffic Prediction | Random Forest Regressor | 6 hourly vehicle counts, traffic level and best travel time |
+| Accident Risk Prediction | Random Forest Classifier | Low / Medium / High risk with probabilities |
+| Vehicle Maintenance | Random Forest Classifier | Maintenance required or good condition, with confidence |
+| Helmet and Number Plate Detection | YOLOv8s | Helmet violation detection and cropped number plates from images and videos |
+
 
 ---
 
-# 📊 Datasets
+## 📊 Datasets
 
-### Road Traffic Accidents Dataset
-
-Used for accident-risk analysis.
+**1. Road Traffic Accidents Dataset**  -  Used for accident-risk analysis.
 
 https://www.kaggle.com/datasets/saurabhshahane/road-traffic-accidents
 
-### Smart Traffic Management Dataset
-
-Contains **48,120 observations** of hourly vehicle counts across four junctions.
+**2. Smart Traffic Management Dataset**  -  Contains **48,120 observations** of hourly vehicle counts across four junctions.
 
 Fields: `DateTime`, `Junction`, `Vehicles`, `ID`
 
 https://www.kaggle.com/datasets/fedesoriano/traffic-prediction-dataset
 
-### Vehicle Maintenance Dataset
-
-Contains vehicle age, mileage, condition, and service-history information.
+**3. Vehicle Maintenance Dataset**  -  Contains vehicle age, mileage, condition, and service-history information.
 
 https://www.kaggle.com/datasets/chavindudulaj/vehicle-maintenance-data
 
-### Helmet Detection Dataset
-
-Custom annotated dataset containing:
+**4. Helmet Detection Dataset**  -  Custom annotated dataset containing:
 
 - Rider
 - Helmet
@@ -181,84 +161,7 @@ Annotated using **RoboFlow** and exported in YOLO format.
 
 ---
 
-# 🏗️ Architecture
-
-```text
-                         SmartRaahi
-                             │
-          ┌──────────────────┼──────────────────┐
-          │                  │                  │
-          ▼                  ▼                  ▼
-   Accident Risk       Traffic Prediction   Maintenance
-    Prediction             4 Junctions       Prediction
-          │                  │                  │
-          └──────────────────┼──────────────────┘
-                             │
-                             ▼
-                    Predictive Analytics
-                             │
-                             +
-                             │
-                             ▼
-                    YOLOv8 Detection
-                             │
-                 ┌───────────┴───────────┐
-                 ▼                       ▼
-           Helmet Detection        Number Plate
-             Image/Video             Cropping
-```
-
----
-
-# 🛠️ Tech Stack
-
-| Technology | Purpose |
-|---|---|
-| **Python** | ML & Computer Vision |
-| **Scikit-learn** | Machine Learning models |
-| **YOLOv8 / Ultralytics** | Object detection |
-| **OpenCV** | Image & video processing |
-| **Pandas** | Data processing |
-| **NumPy** | Numerical operations |
-| **RoboFlow** | Dataset annotation |
-| **Pickle** | Model saving/loading |
-| **Jupyter Notebook** | Model development & experimentation |
-
----
-
-# 🚀 Setup
-
-### 1. Clone Repository
-
-```bash
-git clone https://github.com/<your-username>/SmartRaahi.git
-cd SmartRaahi
-```
-
-### 2. Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 3. Dataset Setup
-
-Download the required datasets and place them in their respective project directories.
-
-### 4. Run the Models
-
-Run the respective notebooks/scripts for:
-
-- Accident prediction
-- Traffic prediction
-- Vehicle maintenance prediction
-- YOLOv8 helmet detection
-
-Saved `.pkl` models can be loaded directly for prediction without retraining.
-
----
-
-# 🎥 Output Screenshots
+## 🎥 Screenshots
 
 The Screenshots covers:
 
@@ -289,22 +192,60 @@ The Screenshots covers:
 
 ---
 
-# ⭐ Key Highlights
+## 🚀 Installation and steps to run
 
-- Combines **Machine Learning + Computer Vision**
-- Accident prediction with **R² ≈ 0.90**
-- Traffic forecasting across **4 junctions**
-- Vehicle maintenance prediction with **~95% accuracy**
-- YOLOv8 helmet/no-helmet detection
-- Image and video-based violation detection
-- Automatic number-plate cropping
-- Reusable `.pkl` ML models
-- Feature engineering with temporal, lag, rolling, and vehicle-condition features
-- Designed for smart-city traffic and road-safety applications
+**1. Clone Repository**
+
+```bash
+git clone https://github.com/<your-username>/SmartRaahi.git
+cd SmartRaahi
+```
+
+**2. Install Dependencies**
+
+```bash
+pip install -r requirements.txt
+```
+
+**3. Dataset Setup**
+
+The datasets are expected in the `data/` folder. If they are missing, download them and place them there with these names:
+
+- `RTA Dataset.csv`
+- `traffic.csv`
+- `vehicle_maintenance_data.csv`
+
+**4. Run the Models**
+
+Run these scripts once from the project root:
+
+```bash
+python models/train_accident_model.py
+python models/train_traffic_model.py
+python models/train_maintenanace_model.py
+```
+
+- These create the `.pkl` and `.joblib` model files used by the app.
+- The YOLOv8 helmet model is already trained: `models/helmet_detection.pt`.
+- After training once, the saved models load directly without retraining.
+
+**5. Run the Application**
+
+```bash
+python app.py
+```
+---
+
+## 🔑 Demo logins
+
+| Role  | Username | Password |
+|-------|----------|----------|
+| Admin | admin    | admin123 |
+| User  | user     | user123  |
 
 ---
 
-# 🔮 Future Enhancements
+## 🔮 Future Enhancements
 
 - Seat-belt, signal-jumping, triple-riding, and over-speeding detection
 - OCR-based automatic license-plate recognition
@@ -317,22 +258,3 @@ The Screenshots covers:
 - Real-time alerts for authorities and drivers
 - Integration with emergency response and smart-city systems
 
----
-
-# 🎯 Project Impact
-
-SmartRaahi demonstrates the practical application of **Machine Learning, Computer Vision, Feature Engineering, Object Detection, Video Processing, and Model Deployment** to real-world transportation problems.
-
-```text
-Accident Prediction
-        +
-Traffic Forecasting
-        +
-Vehicle Maintenance
-        +
-Helmet Detection
-        +
-Number Plate Cropping
-        ↓
-Smart Traffic & Road Safety Management
-```
