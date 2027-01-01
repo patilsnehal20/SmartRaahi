@@ -12,3 +12,10 @@ easyocr
 requests
 tqdm
 joblib
+flask
+flask-cors
+pandas
+scipy
+matplotlib
+seaborn
+mysql-connector-python
