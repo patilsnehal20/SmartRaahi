@@ -295,7 +295,7 @@ VALUES ('MH12AB1234', LAST_INSERT_ID(), 'Bike');
 ```bash
 setx PLATE_TOKEN "your_token"   # macOS/Linux: export PLATE_TOKEN="your_token"
 ```
-  4. Reopen the terminal or IDE.
+Reopen the terminal or IDE.
 
 **6. Run the Models**
 
