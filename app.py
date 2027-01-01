@@ -1,3 +1,4 @@
+import db_utils
 import os
 import random
 import pickle
@@ -10,6 +11,7 @@ from functools import wraps
 from flask import Flask, render_template, request, jsonify, redirect, url_for, session, send_from_directory
 from flask_cors import CORS
 from werkzeug.utils import secure_filename
+from ocr_utils import extract_plate_number, read_plate_online
 
 try:
     from ultralytics import YOLO
@@ -74,22 +76,41 @@ def login_required(f):
     return decorated
 
 
+# try:
+#     risk_model = pickle.load(open("risk_model.pkl", "rb"))
+#     risk_encoders = pickle.load(open("risk_encoders.pkl", "rb"))
+#     print("Accident Risk Model loaded")
+# except Exception as e:
+#     risk_model, risk_encoders = None, None
+#     print("Accident risk model not loaded:", e)
+
 try:
-    risk_model = pickle.load(open("risk_model.pkl", "rb"))
-    risk_encoders = pickle.load(open("risk_encoders.pkl", "rb"))
+    risk_model = pickle.load(open(os.path.join(BASE_DIR, "models", "risk_model.pkl"), "rb"))
+    risk_encoders = pickle.load(open(os.path.join(BASE_DIR, "models", "risk_encoders.pkl"), "rb"))
     print("Accident Risk Model loaded")
 except Exception as e:
     risk_model, risk_encoders = None, None
     print("Accident risk model not loaded:", e)
 
+
+# traffic_model, junction_encoder = None, None
+# try:
+#     traffic_model = joblib.load("traffic_rf_model.pkl")
+#     junction_encoder = joblib.load("junction_encoder.pkl")
+#     print("Traffic Model loaded successfully!")
+# except Exception as e:
+#     traffic_model, junction_encoder = None, None
+#     print(f"Error loading traffic model: {e}")
+
 traffic_model, junction_encoder = None, None
 try:
-    traffic_model = joblib.load("traffic_rf_model.pkl")
-    junction_encoder = joblib.load("junction_encoder.pkl")
+    traffic_model = joblib.load(os.path.join(BASE_DIR, "models", "traffic_rf_model.pkl"))
+    junction_encoder = joblib.load(os.path.join(BASE_DIR, "models", "junction_encoder.pkl"))
     print("Traffic Model loaded successfully!")
 except Exception as e:
     traffic_model, junction_encoder = None, None
     print(f"Error loading traffic model: {e}")
+
 
 try:
     df_traffic = pd.read_csv("data/traffic.csv")
@@ -637,6 +658,43 @@ def predict_maintenance():
         return jsonify({"success": False, "error": str(e)}), 400
 
 
+
+def save_violation(plate_path, plate_url, image_url, location, full_image=None, plate_box=None):
+    try:
+        ocr = (read_plate_online(full_image or plate_path, plate_box)
+               or extract_plate_number(plate_path))
+        plate = ocr["text"]
+
+        if ocr["confidence"] < 0.40:
+            print(f"Plate unclear, not saved: '{plate}' ({ocr['confidence']:.0%})")
+            return
+
+        if not db_utils.get_vehicle_owner(plate):
+            print(f"PLATE NOT FOUND in database: '{plate}'")
+            return
+
+        # one fine per plate per day
+        with db_utils.get_db_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT id FROM violations WHERE plate_number=%s "
+                           "AND DATE(violation_date)=CURDATE()", (plate,))
+            already = cursor.fetchall()
+            cursor.close()
+        if already:
+            print(f"{plate} already fined today")
+            return
+
+        db_utils.add_violation(plate, {
+            "violation_type": "No Helmet", "fine_amount": 500.00,
+            "location": location, "image_path": image_url,
+            "plate_image_path": plate_url, "detected_text": plate,
+            "confidence": float(ocr["confidence"])})
+        print(f"Fine saved for {plate}")
+    except Exception as e:
+        print("Could not save violation:", e)
+
+
+
 @app.route("/api/helmet_detect", methods=["POST"])
 @login_required
 def api_helmet_detect():
@@ -708,6 +766,10 @@ def api_helmet_detect():
                     cv2.imwrite(plate_path, crop)
                     plate_cropped_path = f"/static/outputs/{plate_filename}"
 
+        if plate_cropped_path and any(d["label"] == "without helmet" for d in detections):
+            save_violation(plate_path, plate_cropped_path, annotated_url, "Image Upload",
+                           upload_path, plate_det["bbox"])
+
         return jsonify({
             "success": True,
             "detections": detections,
@@ -761,11 +823,15 @@ def helmet_video_upload():
         plate_paths, plate_id, frame_count = [], 0, 0
         print(f"Starting video inference ({w}x{h} @ {fps}fps)...")
 
+        best_frames = {}   # best plate view from every 2 seconds
+
         while True:
             ret, frame = cap.read()
             if not ret:
                 break
             frame_count += 1
+
+            clean = frame.copy()   # frame without drawn boxes
 
             results = helmet_model(frame, stream=True, conf=0.45)
             no_helmet_detected = False
@@ -800,6 +866,13 @@ def helmet_video_upload():
                         plate_path = os.path.join(OUTPUT_DIR, plate_file)
                         cv2.imwrite(plate_path, crop)
                         plate_paths.append(f"/static/outputs/{plate_file}")
+
+                        area = (px2 - px1) * (py2 - py1)
+                        key = frame_count // (fps * 2)
+                        if key not in best_frames or area > best_frames[key][0]:
+                            best_frames[key] = (area, clean, [px1, py1, px2, py2],
+                                                f"/static/outputs/{plate_file}")
+
                         plate_id += 1
 
                 cv2.putText(frame, "VIOLATION DETECTED", (30, 50),
@@ -809,6 +882,14 @@ def helmet_video_upload():
 
         cap.release()
         out.release()
+
+        top = sorted(best_frames.values(), key=lambda c: c[0], reverse=True)[:10]
+        for area, image, box, crop_url in top:
+            full_path = os.path.join(UPLOAD_DIR, f"frame_{base}.jpg")
+            cv2.imwrite(full_path, image)
+            save_violation(os.path.join(OUTPUT_DIR, os.path.basename(crop_url)), crop_url,
+                           None, "Video Upload", full_path, box)
+            time.sleep(1.1)  # stay within the free plan's speed limit
 
         print(f"Processing complete for {filename}")
         return jsonify({
@@ -1057,6 +1138,64 @@ def health_check():
         'stopline_model_loaded': stopline_model is not None,
         'logged_in': 'user' in session
     })
+
+
+# ---------- Violations (admin only) ----------
+from decimal import Decimal
+
+def admin_only(f):
+    @wraps(f)
+    @login_required
+    def wrapper(*args, **kwargs):
+        if session['user']['role'] != 'admin':
+            return jsonify(success=False, error="Admin only"), 403
+        return f(*args, **kwargs)
+    return wrapper
+
+def clean_rows(rows):
+    # make money and dates safe to send as JSON
+    result = []
+    for row in rows or []:
+        result.append({k: float(v) if isinstance(v, Decimal)
+                          else v.isoformat() if hasattr(v, "isoformat")
+                          else v
+                       for k, v in row.items()})
+    return result
+
+@app.route('/violations')
+@admin_only
+def violations_page():
+    return render_template('violations.html')
+
+@app.route('/api/violations/pending')
+@admin_only
+def api_pending_violations():
+    return jsonify(success=True, violations=clean_rows(db_utils.get_all_pending_violations()))
+
+@app.route('/api/violations/update/<int:violation_id>', methods=['POST'])
+@admin_only
+def api_update_violation(violation_id):
+    status = (request.get_json() or {}).get("status")
+    if status not in ("pending", "paid", "cancelled"):
+        return jsonify(success=False, error="Invalid status"), 400
+    paid_date = datetime.now() if status == "paid" else None
+    return jsonify(success=db_utils.update_violation_status(violation_id, status, paid_date))
+
+@app.route('/api/vehicles/search', methods=['POST'])
+@admin_only
+def api_search_vehicles():
+    term = ((request.get_json() or {}).get("search_term") or "").strip()
+    return jsonify(success=True, results=clean_rows(db_utils.search_vehicles(term)))
+
+@app.route('/api/violations/plate/<plate>')
+@admin_only
+def api_plate_violations(plate):
+    owner = db_utils.get_vehicle_owner(plate) or {}
+    rows = db_utils.get_violations_by_plate(plate)
+    for row in rows:
+        row.update(owner_name=owner.get("name"), owner_phone=owner.get("phone"),
+                   vehicle_model=owner.get("vehicle_model"))
+    return jsonify(success=True, violations=clean_rows(rows))
 
 
 if __name__ == '__main__':
