@@ -11,9 +11,9 @@ import os
 # ============================================================
 DB_CONFIG = {
     'host': 'localhost',
-    'user': 'root',
-    'password': 'Ssu@2005',  # Change this
-    'database': 'traffic_management',
+    'user': 'your MySQL username',
+    'password': 'your MySQL password',  # Change this
+    'database': 'your MySQL databse name',
     'charset': 'utf8mb4',
     'raise_on_warnings': True
 }
