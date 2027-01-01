@@ -226,7 +226,78 @@ The datasets are expected in the `data/` folder. If they are missing, download t
 - `traffic.csv`
 - `vehicle_maintenance_data.csv`
 
-**4. Run the Models**
+
+**4. Create the database**
+
+Run in MySQL:
+
+```sql
+CREATE DATABASE IF NOT EXISTS traffic_management CHARACTER SET utf8mb4;
+USE traffic_management;
+
+CREATE TABLE vehicle_owners (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    phone VARCHAR(15) NOT NULL UNIQUE,
+    email VARCHAR(100),
+    address VARCHAR(255),
+    aadhar_number VARCHAR(20),
+    license_number VARCHAR(30)
+);
+
+CREATE TABLE vehicles (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    plate_number VARCHAR(20) NOT NULL UNIQUE,
+    owner_id INT NOT NULL,
+    vehicle_type VARCHAR(30) NOT NULL,
+    vehicle_brand VARCHAR(50),
+    vehicle_model VARCHAR(50),
+    color VARCHAR(30),
+    registration_date DATE,
+    chassis_number VARCHAR(50),
+    engine_number VARCHAR(50),
+    FOREIGN KEY (owner_id) REFERENCES vehicle_owners(id)
+);
+
+CREATE TABLE violations (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    plate_number VARCHAR(20) NOT NULL,
+    owner_id INT,
+    violation_type VARCHAR(50) NOT NULL,
+    fine_amount DECIMAL(10,2) NOT NULL DEFAULT 500.00,
+    location VARCHAR(100),
+    image_path VARCHAR(255),
+    plate_image_path VARCHAR(255),
+    detected_text VARCHAR(30),
+    confidence FLOAT,
+    status ENUM('pending','paid','cancelled') NOT NULL DEFAULT 'pending',
+    violation_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    paid_date DATETIME,
+    FOREIGN KEY (owner_id) REFERENCES vehicle_owners(id)
+);
+```
+
+Add sample data (use your own test plate):
+
+```sql
+INSERT INTO vehicle_owners (name, phone) VALUES ('Sample Owner', '9000000001');
+INSERT INTO vehicles (plate_number, owner_id, vehicle_type)
+VALUES ('MH12AB1234', LAST_INSERT_ID(), 'Bike');
+```
+
+**5. Configure**
+- Set your MySQL username and password in `DB_CONFIG` in `db_utils.py`.
+- Optional: number plate reading uses [Plate Recognizer](https://platerecognizer.com).
+  1. Create a free account at https://app.platerecognizer.com/accounts/signup/
+  2. Copy your API token from the Snapshot Cloud settings.
+  3. Set it :
+  
+```bash
+setx PLATE_TOKEN "your_token"   # macOS/Linux: export PLATE_TOKEN="your_token"
+```
+  4. Reopen the terminal or IDE.
+
+**6. Run the Models**
 
 Run these scripts once from the project root:
 
@@ -240,7 +311,7 @@ python models/train_maintenanace_model.py
 - The YOLOv8 helmet model is already trained: `models/helmet_detection.pt`.
 - After training once, the saved models load directly without retraining.
 
-**5. Run the Application**
+**7. Run the Application**
 
 ```bash
 python app.py
