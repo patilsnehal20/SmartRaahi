@@ -200,6 +200,8 @@ The Screenshots covers:
 <img width="1877" height="923" alt="image4" src="https://github.com/user-attachments/assets/6a391334-6f80-4103-8c59-8e4b6b32ab1f" />
 <img width="1903" height="956" alt="image2" src="https://github.com/user-attachments/assets/d8370746-350b-441a-bdd3-dab105bf9006" />
 <img width="1875" height="913" alt="image6" src="https://github.com/user-attachments/assets/82f5a75f-ea68-4388-8080-86e060b69474" />
+<img width="1913" height="920" alt="image" src="https://github.com/user-attachments/assets/d537d697-e4ac-4104-9d9d-1e834b2d48c4" />
+
 
 ---
 
