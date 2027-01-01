@@ -79,6 +79,17 @@ SmartRaahi brings prediction and automated detection together in a single intell
 - Takes a junction image
 - Generates a heatmap based on edge density in the image
 
+**10. Number Plate Reading**
+- Plate Recognizer online API, with EasyOCR as backup
+- Corrects some letter and digit mix-ups using the Indian plate format
+- Rejects low-confidence readings
+
+**11. Violations and Fine Management (Admin)**
+- A registered plate with a no-helmet violation gets a ₹500 fine automatically
+- One fine per plate per day
+- Shows totals, search, owner details, plate photo and Mark Paid
+- Owner and vehicle records are sample data in MySQL, added through SQL
+
 ---
 
 ## 🧰 Tech stack
