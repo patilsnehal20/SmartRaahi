@@ -13,6 +13,7 @@ import cv2
 import numpy as np
 import re
 import os
+import requests
 
 print("\n==============================================")
 print("🔍 Initializing OCR System...")
@@ -113,30 +114,34 @@ def upscale_superres(img):
 # 📌 Clean + Correct Indian Plate Text
 # ============================================================
 
+# def clean_plate_text(text):
+#     if not text:
+#         return ""
+#
+#     text = re.sub(r"[^A-Z0-9]", "", text.upper())
+#
+#     corrections = {
+#         "O": "0",
+#         "I": "1",
+#         "L": "1",
+#         "S": "5",
+#         "Z": "2",
+#         "B": "8",
+#     }
+#
+#     # fix common misreads
+#     fixed = ""
+#     for ch in text:
+#         if ch in corrections:
+#             fixed += corrections[ch]
+#         else:
+#             fixed += ch
+#
+#     return fixed
+
 def clean_plate_text(text):
-    if not text:
-        return ""
+    return re.sub(r"[^A-Z0-9]", "", (text or "").upper())
 
-    text = re.sub(r"[^A-Z0-9]", "", text.upper())
-
-    corrections = {
-        "O": "0",
-        "I": "1",
-        "L": "1",
-        "S": "5",
-        "Z": "2",
-        "B": "8",
-    }
-
-    # fix common misreads
-    fixed = ""
-    for ch in text:
-        if ch in corrections:
-            fixed += corrections[ch]
-        else:
-            fixed += ch
-
-    return fixed
 
 
 # ============================================================
@@ -206,38 +211,98 @@ def ocr_paddle(path):
 # 📌 OCR USING EASYOCR
 # ============================================================
 
+# def ocr_easyocr(img):
+#     if not EASYOCR_AVAILABLE:
+#         return None
+#
+#     print("🔎 EasyOCR Running...")
+#
+#     try:
+#         result = easy_reader.readtext(img)
+#
+#         texts = []
+#         for _bbox, raw, conf in result:
+#             cleaned = clean_plate_text(raw)
+#
+#             if len(cleaned) >= 4:
+#                 texts.append((cleaned, conf, raw))
+#
+#         if not texts:
+#             return None
+#
+#         best = max(texts, key=lambda x: x[1])
+#
+#         return {
+#             "text": best[0],
+#             "raw": best[2],
+#             "confidence": best[1],
+#             "method": "easyocr",
+#             "valid": is_valid_plate(best[0])
+#         }
+#
+#     except Exception as e:
+#         print(f"❌ EasyOCR Error: {e}")
+#         return None
+
+
+STATES = ("AN AP AR AS BR CG CH DD DL DN GA GJ HP HR JH JK KA KL LA LD MH ML MN MP MZ "
+          "NL OD OR PB PY RJ SK TG TN TR TS UK UA UP WB").split()
+TO_DIGIT = {"O": "0", "Q": "0", "D": "0", "I": "1", "L": "1", "Z": "2", "S": "5", "B": "8"}
+TO_LETTER = {"0": "O", "1": "I", "2": "Z", "5": "S", "8": "B"}
+
+def find_plate(text):
+    # L = letter, D = digit
+    shapes = ["LL" + "D" * d + "L" * s + "DDDD" for d in (2, 1) for s in (3, 2, 1, 0)]
+    best = None
+    for shape in shapes:
+        for start in range(len(text) - len(shape) + 1):
+            plate, fixes = "", 0
+            for ch, kind in zip(text[start:], shape):
+                table = TO_DIGIT if kind == "D" else TO_LETTER
+                ok = ch.isdigit() if kind == "D" else ch.isalpha()
+                if not ok:
+                    if ch not in table:
+                        break
+                    ch, fixes = table[ch], fixes + 1
+                plate += ch
+            if len(plate) == len(shape) and plate[:2] in STATES:
+                score = (len(plate), shape.count("D"), -fixes)
+                if best is None or score > best[0]:
+                    best = (score, plate)
+    return best[1] if best else ""
+
+
 def ocr_easyocr(img):
     if not EASYOCR_AVAILABLE:
         return None
+    # enlarge small plates and remove colour
+    scale = 600 / img.shape[1]
+    if scale > 1:
+        img = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+    img = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
 
-    print("🔎 EasyOCR Running...")
-
-    try:
-        result = easy_reader.readtext(img)
-
-        texts = []
-        for _bbox, raw, conf in result:
-            cleaned = clean_plate_text(raw)
-
-            if len(cleaned) >= 4:
-                texts.append((cleaned, conf, raw))
-
-        if not texts:
-            return None
-
-        best = max(texts, key=lambda x: x[1])
-
-        return {
-            "text": best[0],
-            "raw": best[2],
-            "confidence": best[1],
-            "method": "easyocr",
-            "valid": is_valid_plate(best[0])
-        }
-
-    except Exception as e:
-        print(f"❌ EasyOCR Error: {e}")
+    result = easy_reader.readtext(img, allowlist="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
+    if not result:
         return None
+
+    height, width = img.shape[:2]
+    if width / height > 2.5:
+        # single-line plate: left to right
+        parts = sorted(result, key=lambda r: r[0][0][0])
+    else:
+        # two-line plate: top half first, then left to right
+        def position(r):
+            centre_y = (r[0][0][1] + r[0][2][1]) / 2
+            return (centre_y > height / 2, r[0][0][0])
+        parts = sorted(result, key=position)
+
+    raw = "".join(p[1] for p in parts)
+    cleaned = clean_plate_text(raw)
+    print("Raw OCR:", cleaned)
+    text = find_plate(cleaned) or cleaned
+    return {"text": text, "raw": raw, "method": "easyocr",
+            "confidence": float(sum(p[2] for p in parts) / len(parts)),
+            "valid": is_valid_plate(text)}
 
 
 # ============================================================
@@ -296,3 +361,38 @@ def extract_plate_number(image_path):
 
 def validate_indian_plate(text):
     return is_valid_plate(text)
+
+
+
+
+def read_plate_online(image_path, plate_box=None):
+    token = os.environ.get("PLATE_TOKEN")
+    if not token:
+        print("PLATE_TOKEN not set, using EasyOCR")
+        return None
+    try:
+        with open(image_path, "rb") as f:
+            response = requests.post(
+                "https://api.platerecognizer.com/v1/plate-reader/",
+                files={"upload": f}, data={"regions": "in"},
+                headers={"Authorization": f"Token {token}"}, timeout=30)
+        response.raise_for_status()
+        results = response.json().get("results", [])
+
+        if plate_box:   # keep only the plate that YOLO picked
+            cx = (plate_box[0] + plate_box[2]) / 2
+            cy = (plate_box[1] + plate_box[3]) / 2
+            results = [r for r in results
+                       if r["box"]["xmin"] <= cx <= r["box"]["xmax"]
+                       and r["box"]["ymin"] <= cy <= r["box"]["ymax"]]
+        if not results:
+            return None
+
+        best = max(results, key=lambda r: r["score"])
+        raw = best["plate"].upper()
+        text = find_plate(raw) or raw
+        print(f"Online OCR: {text} ({best['score']:.0%})")
+        return {"text": text, "confidence": float(best["score"])}
+    except Exception as e:
+        print("Online OCR failed:", e)
+        return None
